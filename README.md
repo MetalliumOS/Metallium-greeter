@@ -5,7 +5,7 @@ first account on a new machine, logs users in, and replaces a forgotten passphra
 
 | Crate | What it is | State |
 |---|---|---|
-| `crates/greeter-core` | The screens as a state machine: keys in, a description of the screen out, and a `Backend` trait for what the system does (unlock, make an account, log in, recover). No system calls, no drawing | done, host-tested (10 tests) |
+| `crates/greeter-core` | The screens as a state machine: keys in, a description of the screen out, and a `Backend` trait for what the system does (unlock, make an account, log in, recover). No system calls, no drawing | done, host-tested (19 tests) |
 | `crates/metallium-greeter-boot` | The OS side of the greeter contract (`metallium-os docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the OS's 5x9 font, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
 
 ## The screens
@@ -17,10 +17,12 @@ first account on a new machine, logs users in, and replaces a forgotten passphra
 * **Recovery** (Ctrl+R on the login screen): user name, recovery key (case, dashes and spaces do not matter; `O` reads as `0`, `I` and `L` as `1`), a new passphrase twice.
 * **Damaged volume**: an encrypted volume whose store does not read is never formatted over; the screen says so and stops.
 
-## Touch screens
-A machine whose input driver reports a pointer (a phone's touch screen) gets large fields, buttons and an on-screen keyboard (letters, symbols, more symbols: every printable ASCII
-character) instead of the console look; a hardware keyboard keeps working. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
-the rectangles and feeds pointer events in. Secrets are still never drawn.
+## Look and input
+The greeter looks like the shell (Metro: flat colour on black, the shell's typefaces, flat squares, accent colour for what is focused or pressed) on every machine, and its on-screen keyboard
+is the shell's own panel: `eclipse_ui::osk` in the `eclipse-ui` repository (letters, symbols, more symbols: every printable ASCII character), which the shell uses too, so the two cannot drift
+apart. Fields and buttons are tappable or clickable; a hardware keyboard works as well. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
+the rectangles and feeds pointer events in. Secrets are still never drawn. The log-in screen has **Forgot my passphrase** and **Switch user**; Switch user brings the next terminal's login
+to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is. `eclipse-ui` is expected next to this repository (`../eclipse-ui`), as for `eclipse-shell`.
 
 ## Building into Metallium-OS
 ```sh

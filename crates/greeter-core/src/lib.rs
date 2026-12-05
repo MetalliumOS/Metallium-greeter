@@ -25,6 +25,8 @@ pub enum Key {
     Escape,
     /// Ctrl+R: "I forgot my passphrase".
     Recover,
+    /// The "Switch user" button: leave this login for another terminal's.
+    SwitchUser,
 }
 
 impl Key {
@@ -75,6 +77,14 @@ pub trait Backend {
     /// Open an account's files with its recovery key, for a `set_passphrase` that follows.
     fn reset(&mut self, name: &str, key: &[u8; 16]) -> Result<(), Fail>;
     fn set_passphrase(&mut self, passphrase: &[u8]) -> Result<(), Fail>;
+    /// The user name that logged in last, to be filled in on the login screen.
+    fn last_user(&mut self) -> Option<String> {
+        None
+    }
+    /// Bring another terminal's login to the front, leaving this one (and every session) as it is. False: there is nowhere to go.
+    fn switch_user(&mut self) -> bool {
+        false
+    }
 }
 
 pub const MIN_PASSPHRASE: usize = 8;
@@ -209,7 +219,13 @@ impl Greeter {
         match b.accounts() {
             None => self.show(Screen::Done),
             Some(0) => self.show(Screen::Setup),
-            Some(_) => self.show(Screen::Login),
+            Some(_) => {
+                self.show(Screen::Login);
+                if let Some(n) = b.last_user().filter(|n| !n.is_empty() && n.len() <= MAX_NAME) {
+                    self.fields[0].value = n.into_bytes();
+                    self.focus = 1; // (the passphrase is next)
+                }
+            }
         }
     }
 
@@ -263,6 +279,11 @@ impl Greeter {
             }
             (Screen::Recovery, Key::Escape) => {
                 self.show(Screen::Login);
+            }
+            (Screen::Login | Screen::Unlock | Screen::Setup, Key::SwitchUser) => {
+                if !b.switch_user() {
+                    self.note("There is no other login to switch to", true);
+                }
             }
             (_, Key::Char(c)) => {
                 if let Some(f) = self.fields.get_mut(self.focus) {
@@ -434,7 +455,7 @@ impl Greeter {
         let action = |label: &str, key| ViewAction { label: String::from(label), key };
         let actions = match self.screen {
             Screen::ShowKey => vec![action("I have written it down", Key::Enter)],
-            Screen::Login => vec![action("Forgot my passphrase", Key::Recover)],
+            Screen::Login => vec![action("Forgot my passphrase", Key::Recover), action("Switch user", Key::SwitchUser)],
             Screen::Recovery => vec![action("Back", Key::Escape)],
             _ => Vec::new(),
         };

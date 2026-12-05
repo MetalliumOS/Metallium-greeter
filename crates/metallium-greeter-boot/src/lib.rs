@@ -25,33 +25,24 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
     // SAFETY: `fb_handle` is the scanout buffer the screen task mapped read-write: `w * h` 32-bit words (the display driver's `GPU_INFO` size); the greeter is the only
     // code that draws while it runs (the screen task is waiting for this call to return).
     let fb = unsafe { core::slice::from_raw_parts_mut(fb_handle as *mut u32, w * h) };
-    let mut be = backend::OsBackend { store, sessions };
+    let mut be = backend::OsBackend { store, sessions, input };
     let mut g = Greeter::new(&mut be);
-    // A machine with a pointer (a phone's touch screen is one) gets large fields and an on-screen keyboard; one without keeps the console look. A hardware keyboard works either way.
-    let (st, r) = call(input, [INPUT_POLL, 0, 0]);
-    let touch_screen = st == 0 && (r[0] >> 8) & 1 == 1;
+    // The screens look as the shell does (flat, black, the shell's own on-screen keyboard) whatever the machine has; a hardware keyboard works as well as a finger or a mouse.
     let (mut touch, mut shown) = (Touch::default(), None);
     let (mut px, mut py) = (0i32, 0i32);
     println!("[greeter] up ({} screen)", g.view().title);
-    if touch_screen {
-        println!("[greeter] touch screen: on-screen keyboard");
-    }
     'outer: loop {
         if g.poll(&mut be) == Outcome::Done {
             break;
         }
         let v = g.view();
         if shown.as_ref() != Some(&(v.clone(), touch)) {
-            if touch_screen {
-                draw::draw_touch(fb, w, h, &v, &Layout::new(w as i32, h as i32, &v, &touch.osk, draw::metrics()), &touch);
-            } else {
-                draw::draw(fb, w, h, &v);
-            }
+            draw::draw(fb, w, h, &v, &Layout::new(w as i32, h as i32, &v, touch.osk, draw::metrics(w, h)), &touch);
             let _ = call(gpu, [GPU_FLUSH2, (w as u64) << 32 | (h as u64) << 48, 0]);
             shown = Some((v, touch));
         }
         let mut busy = false;
-        if touch_screen {
+        {
             loop {
                 let (st, r) = call(input, [INPUT_POLL, 0, 0]);
                 let n = if st == 0 { (r[0] & 0xFF) as usize } else { 0 };
@@ -71,7 +62,7 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
                         _ => continue,
                     };
                     let v = g.view();
-                    let layout = Layout::new(w as i32, h as i32, &v, &touch.osk, draw::metrics());
+                    let layout = Layout::new(w as i32, h as i32, &v, touch.osk, draw::metrics(w, h));
                     match down {
                         None => touch.moved(px, py, &layout),
                         Some(true) => touch.down(px, py, &layout),
@@ -106,7 +97,7 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
         }
     }
     // leave a clean screen for whatever comes next
-    fb.fill(0x101820);
+    fb.fill(0x000000);
     let _ = call(gpu, [GPU_FLUSH2, (w as u64) << 32 | (h as u64) << 48, 0]);
     println!("[greeter] done");
 }

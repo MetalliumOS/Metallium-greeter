@@ -66,6 +66,9 @@ impl Backend for Mock {
             None => Err(Fail::Wrong),
         }
     }
+    fn last_user(&mut self) -> Option<String> {
+        self.logged_in.last().cloned()
+    }
     fn set_passphrase(&mut self, p: &[u8]) -> Result<(), Fail> {
         self.asked.push("setpass".to_string());
         let name = self.resetting.take().ok_or(Fail::Denied)?;
@@ -317,4 +320,25 @@ fn fields_have_limits_and_keys_that_mean_nothing_are_ignored() {
     g.key(Key::Tab, &mut m);
     type_text(&mut g, &mut m, &"p".repeat(200));
     assert_eq!(g.view().fields[1].text.len(), MAX_PASSPHRASE);
+}
+
+#[test]
+fn the_login_screen_offers_the_name_that_logged_in_last() {
+    let mut m = Mock::new();
+    m.accounts.push(("ann".to_string(), b"ann-pass-1".to_vec(), [1; 16]));
+    m.accounts.push(("bob".to_string(), b"bob-pass-1".to_vec(), [2; 16]));
+    let g = Greeter::new(&mut m);
+    assert_eq!(g.view().fields[0].text, "", "nobody has logged in yet");
+    m.logged_in.push("bob".to_string());
+    let mut g = Greeter::new(&mut m);
+    let v = g.view();
+    assert_eq!(v.fields[0].text, "bob", "the user name is filled in");
+    assert!(v.fields[1].focused, "and the passphrase is next");
+    // the name can still be changed
+    g.key(Key::Tab, &mut m);
+    for _ in 0..3 {
+        g.key(Key::Backspace, &mut m);
+    }
+    type_text(&mut g, &mut m, "ann");
+    assert_eq!(g.view().fields[0].text, "ann");
 }

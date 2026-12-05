@@ -8,6 +8,7 @@ use metallium_driver_rt::proto::volume::{state, LFS_STATUS, LFS_UNLOCK, MORE};
 const OP_BEGIN: u64 = 1;
 const OP_SECRET: u64 = 2;
 const OP_STATUS: u64 = 4;
+const OP_LAST: u64 = 7;
 const ACT_CREATE: u64 = 1;
 const ACT_LOGIN: u64 = 2;
 const ACT_RESET: u64 = 3;
@@ -26,6 +27,8 @@ pub struct OsBackend {
     pub store: u64,
     /// The session service's, or 0.
     pub sessions: u64,
+    /// The input driver's endpoint (`INPUT_SWITCH`: bring another tty to the front).
+    pub input: u64,
 }
 
 /// Send `secret` in chunks of 16 bytes; `first` builds the first word of a chunk from (total length, offset). The last reply (the earlier ones are "more").
@@ -133,5 +136,27 @@ impl Backend for OsBackend {
     fn set_passphrase(&mut self, passphrase: &[u8]) -> Result<(), Fail> {
         let r = self.request(ACT_SETPASS, &String::new(), passphrase).ok_or(Fail::Other)?;
         if r[0] == S_OK { Ok(()) } else { Err(fail(r[0])) }
+    }
+
+    fn last_user(&mut self) -> Option<String> {
+        if self.sessions == 0 {
+            return None;
+        }
+        let (st, r) = call(self.sessions, [OP_LAST, 0, 0]);
+        if st != 0 || r[0] != S_OK {
+            return None;
+        }
+        let mut raw = [0u8; 16];
+        raw[..8].copy_from_slice(&r[1].to_le_bytes());
+        raw[8..].copy_from_slice(&r[2].to_le_bytes());
+        let n = raw.iter().position(|&c| c == 0).unwrap_or(16);
+        core::str::from_utf8(&raw[..n]).ok().map(String::from)
+    }
+
+    fn switch_user(&mut self) -> bool {
+        // `INPUT_SWITCH` of the input driver (metallium-os `proto.rs`): the next tty that has a screen; defined here because it is newer than the pinned copy of that crate
+        const INPUT_SWITCH: u64 = 75;
+        let (st, r) = call(self.input, [INPUT_SWITCH, 0, 0]);
+        st == 0 && r[0] == 0
     }
 }

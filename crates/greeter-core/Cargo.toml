@@ -5,5 +5,10 @@ edition.workspace = true
 license.workspace = true
 description = "The greeter's screens as a state machine: unlock the volume, first-boot setup, log in, recover a passphrase. No system calls, no drawing: host-tested"
 
+[dependencies]
+# the keyboard's look and layout are the shell's (one panel, shared)
+eclipse-ui = { path = "../../../eclipse-ui/crates/eclipse-ui" }
+metallium-gfx = { git = "https://github.com/anthonydarkoonx/metallium-os", rev = "7fc6105" }
+
 [lints]
 workspace = true
