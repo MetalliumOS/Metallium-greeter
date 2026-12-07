@@ -53,6 +53,8 @@ pub enum Fail {
     Exists,
     Denied,
     Bad,
+    /// The machine has no source of random numbers (no hardware generator, no boot seed, no entropy device), so no key can be made.
+    NoRandom,
     Other,
 }
 
@@ -393,6 +395,7 @@ impl Greeter {
                     Err(Fail::Exists) => self.note("That name is taken", true),
                     Err(Fail::Bad) => self.note("That name is not allowed", true),
                     Err(Fail::Denied) => self.note("Only an administrator can make accounts", true),
+                    Err(Fail::NoRandom) => self.note("This machine has no source of random numbers, so it cannot make keys", true),
                     Err(_) => self.note("Could not make the account", true),
                 }
             }

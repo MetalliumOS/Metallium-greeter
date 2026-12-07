@@ -1,7 +1,7 @@
 //! The greeter's backend on Metallium-OS: the data store's lock (`proto::volume`) and the session service (`sessiond`, programs/src/bin/sessiond.rs in metallium-os).
 use alloc::string::String;
 use greeter_core::{Backend, Fail, Volume};
-use metallium_driver_rt::call;
+use metallium_driver_rt::{call, svc, GETRANDOM};
 use metallium_driver_rt::proto::volume::{state, LFS_STATUS, LFS_UNLOCK, MORE};
 
 // the session service's protocol
@@ -68,6 +68,16 @@ impl OsBackend {
     }
 }
 
+/// An account could not be made for a reason the session service does not name: if the machine cannot give random numbers (`GETRANDOM` refuses until the kernel's
+/// generator has real entropy: the CPU's RNDR, a boot seed, or an entropy device), that is why: every key starts from them.
+fn why_not() -> Fail {
+    if svc(GETRANDOM, 0, 0, 0, 0, 0)[0] as i64 != 0 {
+        Fail::NoRandom
+    } else {
+        Fail::Other
+    }
+}
+
 fn fail(status: u64) -> Fail {
     match status {
         S_LOGIN => Fail::Wrong,
@@ -107,9 +117,12 @@ impl Backend for OsBackend {
     }
 
     fn create_account(&mut self, name: &str, passphrase: &[u8]) -> Result<[u8; 16], Fail> {
-        let r = self.request(ACT_CREATE, name, passphrase).ok_or(Fail::Other)?;
+        let r = self.request(ACT_CREATE, name, passphrase).ok_or_else(|| why_not())?;
         if r[0] & 0xFF != S_OK {
-            return Err(fail(r[0] & 0xFF));
+            return Err(match fail(r[0] & 0xFF) {
+                Fail::Other => why_not(),
+                f => f,
+            });
         }
         let mut key = [0u8; 16];
         key[..8].copy_from_slice(&r[1].to_le_bytes());
