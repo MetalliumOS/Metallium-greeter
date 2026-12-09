@@ -42,6 +42,27 @@ pub enum Target {
 }
 
 impl Layout {
+    /// The layout at the first of `sizes` (largest first) at which the screen's content fits above the keyboard (or on the screen, where there is none), and
+    /// which one that was; the last size where none fits.
+    pub fn fitting(w: i32, h: i32, view: &View, state: State, sizes: &[Metrics]) -> (Layout, usize) {
+        for (k, m) in sizes.iter().enumerate() {
+            let l = Layout::new(w, h, view, state, *m);
+            if k + 1 == sizes.len() || l.fits(h) {
+                return (l, k);
+            }
+        }
+        (Layout::new(w, h, view, state, Metrics { caption: 18, body: 22, title: 27, big: 37 }), 0)
+    }
+
+    /// Whether the content (fields and buttons) ends above the keyboard with a little room, or on the screen where there is no keyboard.
+    pub fn fits(&self, h: i32) -> bool {
+        let last = self.actions.last().map(|r| r.bottom()).or(self.fields.last().map(|r| r.bottom())).unwrap_or(0);
+        match self.panel {
+            Some(p) => last + 8 <= p.y,
+            None => last <= h,
+        }
+    }
+
     pub fn new(w: i32, h: i32, view: &View, state: State, m: Metrics) -> Layout {
         let margin = (w / 24).clamp(16, 48);
         let typing = !view.fields.is_empty();
@@ -161,6 +182,8 @@ mod tests {
     use alloc::string::ToString;
 
     const M: Metrics = Metrics { caption: 18, body: 22, title: 27, big: 37 };
+    /// The same faces one text size up (Large, the system's default text size, which the greeter uses).
+    const M_LARGE: Metrics = Metrics { caption: 22, body: 27, title: 37, big: 37 };
 
     struct Fake {
         switched: u32,
@@ -305,12 +328,32 @@ mod tests {
                     g.show(crate::Screen::Recovery);
                 }
                 let v = g.view();
-                let l = Layout::new(w, h, &v, State::default(), M);
+                let (l, _) = Layout::fitting(w, h, &v, State::default(), &[M_LARGE, M]);
                 let top = l.panel.unwrap().y;
                 let last = l.actions.last().map(|r| r.bottom()).or(l.fields.last().map(|r| r.bottom())).unwrap();
                 assert!(last + 8 <= top, "{w}x{h} {}: content ends at {last}, keyboard starts at {top}", v.title);
                 assert!(l.fields.iter().all(|f| f.h >= 44 && f.right() <= w));
             }
+        }
+    }
+
+    #[test]
+    fn a_screen_too_full_at_the_large_size_steps_down_and_others_keep_it() {
+        let mut b = fake();
+        let mut g = Greeter::new(&mut b);
+        g.show(crate::Screen::Recovery);
+        let v = g.view();
+        let (l, k) = Layout::fitting(1024, 768, &v, State::default(), &[M_LARGE, M]);
+        assert_eq!(k, 1, "the recovery screen on a short landscape screen uses the smaller size");
+        assert!(l.fits(768));
+        let (l, k) = Layout::fitting(1080, 2400, &v, State::default(), &[M_LARGE, M]);
+        assert_eq!(k, 0, "a phone has room for the large size");
+        assert!(l.fits(2400));
+        g.show(crate::Screen::Login);
+        g.screen = crate::Screen::Login;
+        let v = g.view();
+        for (w, h) in SCREENS {
+            assert!(Layout::fitting(w, h, &v, State::default(), &[M_LARGE, M]).0.fits(h), "{w}x{h}: login fits");
         }
     }
 

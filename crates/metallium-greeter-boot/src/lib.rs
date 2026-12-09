@@ -9,7 +9,7 @@ extern crate alloc;
 mod backend;
 mod draw;
 
-use greeter_core::touch::{Layout, Tap, Touch};
+use greeter_core::touch::{Tap, Touch};
 use greeter_core::{Greeter, Key, Outcome};
 use metallium_driver_rt::proto::gpu::{GPU_FLUSH2, GPU_INFO};
 use metallium_driver_rt::proto::input::{ev, INPUT_POLL, KBD_POLL};
@@ -26,6 +26,8 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
     // code that draws while it runs (the screen task is waiting for this call to return).
     let fb = unsafe { core::slice::from_raw_parts_mut(fb_handle as *mut u32, w * h) };
     let mut be = backend::OsBackend { store, sessions, input };
+    // drawn the way whoever logged in last had their desktop (asked each time: after a logout it is that user's newest look)
+    let style = draw::Style::new(be.last_look());
     let mut g = Greeter::new(&mut be);
     // The screens look as the shell does (flat, black, the shell's own on-screen keyboard) whatever the machine has; a hardware keyboard works as well as a finger or a mouse.
     let (mut touch, mut shown) = (Touch::default(), None);
@@ -37,7 +39,7 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
         }
         let v = g.view();
         if shown.as_ref() != Some(&(v.clone(), touch)) {
-            draw::draw(fb, w, h, &v, &Layout::new(w as i32, h as i32, &v, touch.osk, draw::metrics(w, h)), &touch);
+            draw::draw(fb, w, h, &v, &draw::layout(w, h, &v, touch.osk, &style), &touch, &style);
             let _ = call(gpu, [GPU_FLUSH2, (w as u64) << 32 | (h as u64) << 48, 0]);
             shown = Some((v, touch));
         }
@@ -62,7 +64,7 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
                         _ => continue,
                     };
                     let v = g.view();
-                    let layout = Layout::new(w as i32, h as i32, &v, touch.osk, draw::metrics(w, h));
+                    let (layout, _) = draw::layout(w, h, &v, touch.osk, &style);
                     match down {
                         None => touch.moved(px, py, &layout),
                         Some(true) => touch.down(px, py, &layout),

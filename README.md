@@ -18,7 +18,7 @@ first account on a new machine, logs users in, and replaces a forgotten passphra
 * **Damaged volume**: an encrypted volume whose store does not read is never formatted over; the screen says so and stops.
 
 ## Look and input
-The greeter looks like the shell (Metro: flat colour on black, the shell's typefaces, flat squares, accent colour for what is focused or pressed) on every machine, and its on-screen keyboard
+It is drawn with the look of whoever logged in last: their accent, light or dark theme, high contrast and text size. Their own settings are sealed with their files until they log in, so their desktop gives these four values to the session service (`LOOK`, metallium-os `sessiond`), which keeps them in `/data/looks`, and the greeter asks for them (`LAST`, then `LOOK_OF`). With nobody yet it uses what a new account has (dark, the first accent, Large). The text is one size smaller on a screen whose fields would otherwise run into the keyboard (`touch::Layout::fitting`). The greeter looks like the shell (Metro: flat colour on black, the shell's typefaces, flat squares, accent colour for what is focused or pressed) on every machine, and its on-screen keyboard
 is the shell's own panel: `eclipse_ui::osk` in the `eclipse-ui` repository (letters, symbols, more symbols: every printable ASCII character), which the shell uses too, so the two cannot drift
 apart. Fields and buttons are tappable or clickable; a hardware keyboard works as well. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
 the rectangles and feeds pointer events in. Secrets are still never drawn. The log-in screen has **Forgot my passphrase** and **Switch user**; Switch user brings the next terminal's login

@@ -8,6 +8,7 @@ description = "The greeter's side of the Metallium-OS greeter contract (metalliu
 [dependencies]
 greeter-core = { path = "../greeter-core" }
 eclipse-ui = { path = "../../../eclipse-ui/crates/eclipse-ui" }
+eclipse-proto = { path = "../../../eclipse-ui/crates/eclipse-proto" }
 metallium-driver-rt = { git = "https://github.com/anthonydarkoonx/metallium-os", rev = "7fc6105" }
 metallium-gfx = { git = "https://github.com/anthonydarkoonx/metallium-os", rev = "7fc6105" }
 

@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "eclipse-proto"
+version = "0.1.0"
+
+[[package]]
 name = "eclipse-ui"
 version = "0.1.0"
 dependencies = [
@@ -32,6 +36,7 @@ source = "git+https://github.com/anthonydarkoonx/metallium-os?rev=7fc6105#7fc610
 name = "metallium-greeter-boot"
 version = "0.1.0"
 dependencies = [
+ "eclipse-proto",
  "eclipse-ui",
  "greeter-core",
  "metallium-driver-rt",

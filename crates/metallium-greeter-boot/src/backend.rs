@@ -9,6 +9,7 @@ const OP_BEGIN: u64 = 1;
 const OP_SECRET: u64 = 2;
 const OP_STATUS: u64 = 4;
 const OP_LAST: u64 = 7;
+const OP_LOOK_OF: u64 = 9;
 const ACT_CREATE: u64 = 1;
 const ACT_LOGIN: u64 = 2;
 const ACT_RESET: u64 = 3;
@@ -52,6 +53,23 @@ fn chunks(ep: u64, secret: &[u8], first: impl Fn(u64, u64) -> u64, more: u64) ->
 }
 
 impl OsBackend {
+    /// The look of whoever logged in last (accent, theme, text size, high contrast: eclipse-proto `setting::LOOK_KEYS`), if their desktop gave one to the session
+    /// service. The login screen is drawn with it, as a phone's lock screen shows its owner's colours.
+    pub fn last_look(&self) -> Option<[u32; 4]> {
+        if self.sessions == 0 {
+            return None;
+        }
+        let (st, r) = call(self.sessions, [OP_LAST, 0, 0]);
+        if st != 0 || r[0] != S_OK {
+            return None;
+        }
+        let (st, l) = call(self.sessions, [OP_LOOK_OF, r[1], r[2]]);
+        if st != 0 || l[0] != S_OK {
+            return None;
+        }
+        eclipse_proto::setting::unpack_look(l[1] as u32)
+    }
+
     /// A session-service request: BEGIN (the action and the name), then the secret.
     fn request(&self, action: u64, name: &str, secret: &[u8]) -> Option<[u64; 3]> {
         if self.sessions == 0 {
