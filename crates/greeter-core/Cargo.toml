@@ -8,7 +8,7 @@ description = "The greeter's screens as a state machine: unlock the volume, firs
 [dependencies]
 # the keyboard's look and layout are the shell's (one panel, shared)
 eclipse-ui = { path = "../../../eclipse-ui/crates/eclipse-ui" }
-metallium-gfx = { git = "https://github.com/anthonydarkoonx/metallium-os", rev = "7fc6105" }
+metallium-gfx = { git = "https://github.com/MetalliumOS/metallium-os", rev = "7fc6105" }
 
 [lints]
 workspace = true

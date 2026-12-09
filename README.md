@@ -1,6 +1,6 @@
 # metallium-greeter
 
-The greeter for [Metallium-OS](https://github.com/anthonydarkoonx/metallium-os): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
+The greeter for [Metallium-OS](https://github.com/MetalliumOS/metallium-os): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
 first account on a new machine, logs users in, and replaces a forgotten passphrase with the recovery key.
 
 ## Screenshots
