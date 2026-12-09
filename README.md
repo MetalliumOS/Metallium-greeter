@@ -3,10 +3,18 @@
 The greeter for [Metallium-OS](https://github.com/anthonydarkoonx/metallium-os): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
 first account on a new machine, logs users in, and replaces a forgotten passphrase with the recovery key.
 
+## Screenshots
+
+Captured from QEMU `virt` at 1024×768, on the system as it boots today. The last screen shows the look of whoever logged in last: their theme, accent and text size, kept by the session service because their own settings are sealed until they log in.
+
+<table>
+<tr><td align="center"><img src="docs/images/greeter-setup.png" width="300"><br><sub>First boot: make the administrator</sub></td><td align="center"><img src="docs/images/greeter-login.png" width="300"><br><sub>Log in</sub></td><td align="center"><img src="docs/images/greeter-personalised.png" width="300"><br><sub>In the last user's look (light, pink)</sub></td></tr>
+</table>
+
 | Crate | What it is | State |
 |---|---|---|
 | `crates/greeter-core` | The screens as a state machine: keys in, a description of the screen out, and a `Backend` trait for what the system does (unlock, make an account, log in, recover). No system calls, no drawing | done, host-tested (19 tests) |
-| `crates/metallium-greeter-boot` | The OS side of the greeter contract (`metallium-os docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the OS's 5x9 font, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
+| `crates/metallium-greeter-boot` | The OS side of the greeter contract (`metallium-os docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the toolkit's fonts and the last user's look, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
 
 ## The screens
 * **Unlock**: the data volume is encrypted and locked (a machine whose own secret does not open it): type its passphrase.
