@@ -1,6 +1,6 @@
-# metallium-greeter
+# Metallium-greeter
 
-The greeter for [Metallium-OS](https://github.com/MetalliumOS/metallium-os): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
+The greeter for [Metallium-OS](https://github.com/MetalliumOS/Metallium-kernel): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
 first account on a new machine, logs users in, and replaces a forgotten passphrase with the recovery key.
 
 ## Screenshots
@@ -14,7 +14,7 @@ Captured from QEMU `virt` at 1024×768, on the system as it boots today. The las
 | Crate | What it is | State |
 |---|---|---|
 | `crates/greeter-core` | The screens as a state machine: keys in, a description of the screen out, and a `Backend` trait for what the system does (unlock, make an account, log in, recover). No system calls, no drawing | done, host-tested (19 tests) |
-| `crates/metallium-greeter-boot` | The OS side of the greeter contract (`metallium-os docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the toolkit's fonts and the last user's look, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
+| `crates/metallium-greeter-boot` | The OS side of the greeter contract (`Metallium-kernel docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the toolkit's fonts and the last user's look, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
 
 ## The screens
 * **Unlock**: the data volume is encrypted and locked (a machine whose own secret does not open it): type its passphrase.
@@ -30,13 +30,13 @@ It is drawn with the look of whoever logged in last: their accent, light or dark
 is the shell's own panel: `eclipse_ui::osk` in the `eclipse-ui` repository (letters, symbols, more symbols: every printable ASCII character), which the shell uses too, so the two cannot drift
 apart. Fields and buttons are tappable or clickable; a hardware keyboard works as well. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
 the rectangles and feeds pointer events in. Secrets are still never drawn. The log-in screen has **Forgot my passphrase** and **Switch user**; Switch user brings the next terminal's login
-to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is. `eclipse-ui` is expected next to this repository (`../eclipse-ui`), as for `eclipse-shell`.
+to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is. `eclipse-ui` is expected next to this repository (`../Eclipse-ui`), as for `eclipse-shell`.
 
 ## Building into Metallium-OS
 ```sh
-cd ../metallium-os
-make run-window GREETER=../metallium-greeter        # or any target that builds the user image; combine with DESKTOP=
-make greeter-test GREETER=../metallium-greeter      # the end-to-end test under QEMU
+cd ../Metallium-kernel
+make run-window GREETER=../Metallium-greeter        # or any target that builds the user image; combine with DESKTOP=
+make greeter-test GREETER=../Metallium-greeter      # the end-to-end test under QEMU
 ```
 `make greeter-lib` builds this repository's `metallium-greeter-boot` for the OS target with the OS's own `metallium-driver-rt` and `metallium-gfx` patched in. The `log-key` feature
 (used only by the test) prints a new account's recovery key on the console so a harness that cannot read the screen can type it back: **never build an image with it**.
