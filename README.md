@@ -1,5 +1,7 @@
 # Metallium-greeter
 
+> Part of [Metallium-OS](https://github.com/MetalliumOS). To build the whole system from one clone: `git clone --recursive https://github.com/MetalliumOS/Metallium`.
+
 The greeter for [Metallium-OS](https://github.com/MetalliumOS/Metallium-kernel): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
 first account on a new machine, logs users in, and replaces a forgotten passphrase with the recovery key.
 
@@ -13,7 +15,7 @@ Captured from QEMU `virt` at 1024×768, on the system as it boots today. The las
 
 | Crate | What it is | State |
 |---|---|---|
-| `crates/greeter-core` | The screens as a state machine: keys in, a description of the screen out, and a `Backend` trait for what the system does (unlock, make an account, log in, recover). No system calls, no drawing | done, host-tested (19 tests) |
+| `crates/greeter-core` | The screens as a state machine: keys in, a description of the screen out, and a `Backend` trait for what the system does (unlock, make an account, log in, recover). No system calls, no drawing | done, host-tested (21 tests) |
 | `crates/metallium-greeter-boot` | The OS side of the greeter contract (`Metallium-kernel docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the toolkit's fonts and the last user's look, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
 
 ## The screens
@@ -26,11 +28,11 @@ Captured from QEMU `virt` at 1024×768, on the system as it boots today. The las
 * **Damaged volume**: an encrypted volume whose store does not read is never formatted over; the screen says so and stops.
 
 ## Look and input
-It is drawn with the look of whoever logged in last: their accent, light or dark theme, high contrast and text size. Their own settings are sealed with their files until they log in, so their desktop gives these four values to the session service (`LOOK`, metallium-os `sessiond`), which keeps them in `/data/looks`, and the greeter asks for them (`LAST`, then `LOOK_OF`). With nobody yet it uses what a new account has (dark, the first accent, Large). The text is one size smaller on a screen whose fields would otherwise run into the keyboard (`touch::Layout::fitting`). The greeter looks like the shell (Metro: flat colour on black, the shell's typefaces, flat squares, accent colour for what is focused or pressed) on every machine, and its on-screen keyboard
-is the shell's own panel: `eclipse_ui::osk` in the `eclipse-ui` repository (letters, symbols, more symbols: every printable ASCII character), which the shell uses too, so the two cannot drift
+It is drawn with the look of whoever logged in last: their accent, light or dark theme, high contrast and text size. Their own settings are sealed with their files until they log in, so their desktop gives these four values to the session service (`LOOK`, Metallium-kernel `sessiond`), which keeps them in `/data/looks`, and the greeter asks for them (`LAST`, then `LOOK_OF`). With nobody yet it uses what a new account has (dark, the first accent, Large). The text is one size smaller on a screen whose fields would otherwise run into the keyboard (`touch::Layout::fitting`). The greeter looks like the shell (Metro: flat colour on black, the shell's typefaces, flat squares, accent colour for what is focused or pressed) on every machine, and its on-screen keyboard
+is the shell's own panel: `eclipse_ui::osk` in the [Eclipse-ui](https://github.com/MetalliumOS/Eclipse-ui) repository (letters, symbols, more symbols: every printable ASCII character), which the shell uses too, so the two cannot drift
 apart. Fields and buttons are tappable or clickable; a hardware keyboard works as well. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
 the rectangles and feeds pointer events in. Secrets are still never drawn. The log-in screen has **Forgot my passphrase** and **Switch user**; Switch user brings the next terminal's login
-to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is. `eclipse-ui` is expected next to this repository (`../Eclipse-ui`), as for `eclipse-shell`.
+to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is. `eclipse-ui` is expected next to this repository (`../Eclipse-ui`), as for [Eclipse-shell](https://github.com/MetalliumOS/Eclipse-shell).
 
 ## Building into Metallium-OS
 ```sh
@@ -47,10 +49,10 @@ cargo clippy --workspace --all-targets
 ```
 
 ## Notes
-* The session service (`sessiond`) is not part of the boot flow yet: the OS only passes its endpoint to the greeter in the test mode, so on a normal boot today the greeter only
-  unlocks the volume. Wiring `sessiond` into the boot flow (and the desktop per session) is the next step of `metallium-os docs/MULTIUSER-PLAN.md`.
-* Licensed Apache-2.0 OR MIT, like Metallium-OS. See `PROVENANCE.md`.
+* The session service (`sessiond`) is part of the interactive boot (`make run-window GREETER=...`): the greeter makes accounts and logs users in through it, and the first
+  login starts the session. See `Metallium-kernel docs/MULTIUSER-PLAN.md` for how sessions, terminals and per-user encryption fit together.
+* Where each part comes from: `PROVENANCE.md`.
 
-## License
+## Licence
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
