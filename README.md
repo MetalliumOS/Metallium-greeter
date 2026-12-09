@@ -42,3 +42,7 @@ cargo clippy --workspace --all-targets
 * The session service (`sessiond`) is not part of the boot flow yet: the OS only passes its endpoint to the greeter in the test mode, so on a normal boot today the greeter only
   unlocks the volume. Wiring `sessiond` into the boot flow (and the desktop per session) is the next step of `metallium-os docs/MULTIUSER-PLAN.md`.
 * Licensed Apache-2.0 OR MIT, like Metallium-OS. See `PROVENANCE.md`.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
