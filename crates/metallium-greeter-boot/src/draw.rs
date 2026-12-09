@@ -115,6 +115,6 @@ pub fn draw(fb: &mut [u32], w: usize, h: usize, v: &View, (l, step): &(Layout, u
             Some(Target::Key(k)) => Some(k),
             _ => None,
         };
-        eclipse_ui::osk::draw(&mut c, panel, t.osk, down, &f, ACCENT, &v.submit);
+        eclipse_ui::osk::draw(&mut c, panel, t.osk, down, &f, pal, ACCENT, &v.submit);
     }
 }

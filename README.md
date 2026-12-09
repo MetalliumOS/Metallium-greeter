@@ -8,7 +8,7 @@ first account on a new machine, logs users in, and replaces a forgotten passphra
 Captured from QEMU `virt` at 1024×768, on the system as it boots today. The last screen shows the look of whoever logged in last: their theme, accent and text size, kept by the session service because their own settings are sealed until they log in.
 
 <table>
-<tr><td align="center"><img src="docs/images/greeter-setup.png" width="300"><br><sub>First boot: make the administrator</sub></td><td align="center"><img src="docs/images/greeter-login.png" width="300"><br><sub>Log in</sub></td><td align="center"><img src="docs/images/greeter-personalised.png" width="300"><br><sub>In the last user's look (light, pink)</sub></td></tr>
+<tr><td align="center"><img src="docs/images/greeter-setup.png" width="300"><br><sub>First boot: make the administrator</sub></td><td align="center"><img src="docs/images/greeter-login.png" width="300"><br><sub>Log in</sub></td><td align="center"><img src="docs/images/greeter-personalised.png" width="300"><br><sub>In the last user's look (here: light theme)</sub></td></tr>
 </table>
 
 | Crate | What it is | State |
