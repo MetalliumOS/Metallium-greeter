@@ -1,6 +1,8 @@
 # Metallium-greeter
 
-> Part of [Metallium-OS](https://github.com/MetalliumOS). To build the whole system from one clone: `git clone --recursive https://github.com/MetalliumOS/Metallium`.
+[![CI](https://github.com/MetalliumOS/Metallium-greeter/actions/workflows/ci.yml/badge.svg)](https://github.com/MetalliumOS/Metallium-greeter/actions/workflows/ci.yml)
+
+> Part of [Metallium-OS](https://github.com/MetalliumOS). To build the whole system from one clone: `git clone --recursive https://github.com/MetalliumOS/Metallium-OS`.
 
 The greeter for [Metallium-OS](https://github.com/MetalliumOS/Metallium-kernel): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
 first account on a new machine, logs users in, and replaces a forgotten passphrase with the recovery key.
