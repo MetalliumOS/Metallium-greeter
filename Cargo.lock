@@ -41,9 +41,21 @@ dependencies = [
  "greeter-core",
  "metallium-driver-rt",
  "metallium-gfx",
+ "metallium-surface",
 ]
 
 [[package]]
 name = "metallium-input"
 version = "0.1.0"
 source = "git+https://github.com/MetalliumOS/Metallium-kernel?rev=d6a78df#d6a78df1fac156bdf54015e480c156fb4d856fc9"
+
+[[package]]
+name = "metallium-surface"
+version = "0.1.0"
+dependencies = [
+ "metallium-swapchain",
+]
+
+[[package]]
+name = "metallium-swapchain"
+version = "0.1.0"

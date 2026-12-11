@@ -8,10 +8,11 @@ extern crate alloc;
 
 mod backend;
 mod draw;
+mod present;
 
 use greeter_core::touch::{Tap, Touch};
 use greeter_core::{Greeter, Key, Outcome};
-use metallium_driver_rt::proto::gpu::{GPU_FLUSH2, GPU_INFO};
+use metallium_driver_rt::proto::gpu::GPU_INFO;
 use metallium_driver_rt::proto::input::{ev, INPUT_POLL, KBD_POLL};
 use metallium_driver_rt::{call, println, sleep};
 
@@ -25,6 +26,7 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
     // SAFETY: `fb_handle` is the scanout buffer the screen task mapped read-write: `w * h` 32-bit words (the display driver's `GPU_INFO` size); the greeter is the only
     // code that draws while it runs (the screen task is waiting for this call to return).
     let fb = unsafe { core::slice::from_raw_parts_mut(fb_handle as *mut u32, w * h) };
+    let mut screen = present::Screen::new(gpu, w, h);
     let mut be = backend::OsBackend { store, sessions, input };
     // drawn the way whoever logged in last had their desktop (asked each time: after a logout it is that user's newest look)
     let style = draw::Style::new(be.last_look());
@@ -40,7 +42,9 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
         let v = g.view();
         if shown.as_ref() != Some(&(v.clone(), touch)) {
             draw::draw(fb, w, h, &v, &draw::layout(w, h, &v, touch.osk, &style), &touch, &style);
-            let _ = call(gpu, [GPU_FLUSH2, (w as u64) << 32 | (h as u64) << 48, 0]);
+            if let Some(s) = screen.as_mut() {
+                s.show();
+            }
             shown = Some((v, touch));
         }
         let mut busy = false;
@@ -100,6 +104,8 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
     }
     // leave a clean screen for whatever comes next
     fb.fill(0x000000);
-    let _ = call(gpu, [GPU_FLUSH2, (w as u64) << 32 | (h as u64) << 48, 0]);
+    if let Some(s) = screen.as_mut() {
+        s.show();
+    }
     println!("[greeter] done");
 }

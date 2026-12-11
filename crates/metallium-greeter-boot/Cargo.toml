@@ -10,6 +10,7 @@ greeter-core = { path = "../greeter-core" }
 eclipse-ui = { path = "../../../Eclipse-ui/crates/eclipse-ui" }
 eclipse-proto = { path = "../../../Eclipse-ui/crates/eclipse-proto" }
 metallium-driver-rt = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "d6a78df" }
+metallium-surface = { path = "../../../Metallium-graphics/crates/metallium-surface" }
 metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "d6a78df" }
 
 [features]
