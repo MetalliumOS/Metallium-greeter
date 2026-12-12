@@ -2,7 +2,9 @@
 //! pressed, and the shell's own on-screen keyboard panel (`eclipse_ui::osk`) along the bottom.
 use greeter_core::touch::{Layout, Metrics, Rect, Target, Touch};
 use greeter_core::View;
-use eclipse_ui::fonts::Fonts;
+use eclipse_ui::fonts::{record_text_centered, Fonts};
+use eclipse_ui::metallium_draw::{CommandList, Full, Rect as GRect};
+use eclipse_ui::metro::face_of;
 use eclipse_ui::metrics::Metrics as Screen;
 use eclipse_ui::theme::{Palette, ACCENTS, ON_ACCENT};
 use metallium_gfx::typeface::LARGE;
@@ -53,38 +55,51 @@ pub fn layout(w: usize, h: usize, v: &View, osk: eclipse_ui::osk::State, style: 
     (l, steps[k])
 }
 
-/// A box outline `t` pixels thick.
-fn outline(c: &mut Canvas, r: Rect, t: i32, colour: u32) {
-    c.fill(Rect::new(r.x, r.y, r.w, t), colour);
-    c.fill(Rect::new(r.x, r.bottom() - t, r.w, t), colour);
-    c.fill(Rect::new(r.x, r.y, t, r.h), colour);
-    c.fill(Rect::new(r.right() - t, r.y, t, r.h), colour);
+/// A box outline `t` pixels thick, recorded.
+fn outline(l: &mut CommandList, r: Rect, t: i32, colour: u32) -> Result<(), Full> {
+    l.fill(g(Rect::new(r.x, r.y, r.w, t)), colour)?;
+    l.fill(g(Rect::new(r.x, r.bottom() - t, r.w, t)), colour)?;
+    l.fill(g(Rect::new(r.x, r.y, t, r.h)), colour)?;
+    l.fill(g(Rect::new(r.right() - t, r.y, t, r.h)), colour)
 }
 
-/// Draw the whole screen (`fb` is `w * h` words).
-pub fn draw(fb: &mut [u32], w: usize, h: usize, v: &View, (l, step): &(Layout, u32), t: &Touch, style: &Style) {
+fn g(r: Rect) -> GRect {
+    GRect::new(r.x, r.y, r.w, r.h)
+}
+
+/// Draw the whole screen (`fb` is `w * h` words): the list [`record`] makes, run on the buffer.
+pub fn draw(fb: &mut [u32], w: usize, h: usize, v: &View, layout: &(Layout, u32), t: &Touch, style: &Style) {
+    if let Ok(list) = record(w, h, v, layout, t, style) {
+        let mut c = Canvas::new(fb, w as i32, h as i32, w as i32);
+        eclipse_ui::metro::run(&list, &mut c);
+    }
+}
+
+/// The whole screen as a command list (see `metallium-draw`): what is drawn can be looked at without pixels.
+pub fn record(w: usize, h: usize, v: &View, (l, step): &(Layout, u32), t: &Touch, style: &Style) -> Result<CommandList, Full> {
     let f = fonts(w, h, *step);
     let (pal, accent) = (&style.pal, style.accent);
     #[allow(non_snake_case)]
     let (FOREGROUND, SUBTLE, FIELD, ACCENT) = (pal.foreground, pal.subtle, pal.panel, accent);
-    let mut c = Canvas::new(fb, w as i32, h as i32, w as i32);
-    c.fill(Rect::new(0, 0, w as i32, h as i32), pal.background);
-    c.label(l.margin, l.title_y, f.title, FOREGROUND, 255, &v.title);
+    let mut c = CommandList::new();
+    let label = |c: &mut CommandList, x: i32, y: i32, face: &metallium_gfx::typeface::Face, colour: u32, text: &str| c.label(x, y, face_of(face), colour, 255, text);
+    c.fill(GRect::new(0, 0, w as i32, h as i32), pal.background)?;
+    label(&mut c, l.margin, l.title_y, f.title, FOREGROUND, &v.title)?;
     for (i, line) in v.intro.iter().enumerate() {
-        c.label(l.margin, l.intro_y + i as i32 * f.body.line_height(), f.body, SUBTLE, 255, line);
+        label(&mut c, l.margin, l.intro_y + i as i32 * f.body.line_height(), f.body, SUBTLE, line)?;
     }
     if let Some(key) = &v.key {
         // two lines: the first four groups, then the rest
         let cut = key.match_indices('-').nth(3).map_or(key.len(), |(i, _)| i);
         let (a, b) = (&key[..cut], key.get(cut + 1..).unwrap_or(""));
-        c.label(l.margin, l.key_y, &LARGE, ACCENT, 255, a);
-        c.label(l.margin, l.key_y + LARGE.line_height(), &LARGE, ACCENT, 255, b);
+        label(&mut c, l.margin, l.key_y, &LARGE, ACCENT, a)?;
+        label(&mut c, l.margin, l.key_y + LARGE.line_height(), &LARGE, ACCENT, b)?;
     }
     for (field, r) in v.fields.iter().zip(&l.fields) {
         let r = rect(*r);
-        c.fill(r, FIELD);
+        c.fill(g(r), FIELD)?;
         if field.focused {
-            outline(&mut c, r, 2, ACCENT);
+            outline(&mut c, r, 2, ACCENT)?;
         }
         // the label small above the value in a tall field, to the left of it in a short one
         let (label_y, value_y, value_x) = if r.h >= 56 {
@@ -93,28 +108,30 @@ pub fn draw(fb: &mut [u32], w: usize, h: usize, v: &View, (l, step): &(Layout, u
             let lw = f.small.width(&field.label);
             (r.y + (r.h - f.small.line_height()) / 2, r.y + (r.h - f.body.line_height()) / 2, r.x + 14 + lw + 14)
         };
-        c.label(r.x + 14, label_y, f.small, if field.focused { ACCENT } else { SUBTLE }, 255, &field.label);
-        let end = value_x + c.label(value_x, value_y, f.body, FOREGROUND, 255, &field.text);
+        label(&mut c, r.x + 14, label_y, f.small, if field.focused { ACCENT } else { SUBTLE }, &field.label)?;
+        label(&mut c, value_x, value_y, f.body, FOREGROUND, &field.text)?;
+        let end = value_x + f.body.width(&field.text);
         if field.focused {
-            c.fill(Rect::new(end + 2, value_y + 2, 2, f.body.line_height() - 4), ACCENT);
+            c.fill(GRect::new(end + 2, value_y + 2, 2, f.body.line_height() - 4), ACCENT)?;
         }
     }
     if let Some(m) = &v.message {
-        c.label(l.margin, l.message_y, f.body, if m.error { ERR } else { ACCENT }, 255, &m.text);
+        label(&mut c, l.margin, l.message_y, f.body, if m.error { ERR } else { ACCENT }, &m.text)?;
     }
     for (i, (a, r)) in v.actions.iter().zip(&l.actions).enumerate() {
         let down = t.pressed == Some(Target::Action(i));
         let primary = v.fields.is_empty();
         // flat squares, as tiles are: the main button of a screen is an accent tile, the others are plain ones; a pressed one takes the accent
         let bg = if down || primary { ACCENT } else { FIELD };
-        c.fill(rect(*r), bg);
-        c.label_centered(rect(*r), f.body, if bg == ACCENT { ON_ACCENT } else { FOREGROUND }, 255, &a.label);
+        c.fill(g(rect(*r)), bg)?;
+        record_text_centered(&mut c, rect(*r), f.body, if bg == ACCENT { ON_ACCENT } else { FOREGROUND }, &a.label)?;
     }
     if let Some(panel) = l.panel {
         let down = match t.pressed {
             Some(Target::Key(k)) => Some(k),
             _ => None,
         };
-        eclipse_ui::osk::draw(&mut c, panel, t.osk, down, &f, pal, ACCENT, &v.submit);
+        eclipse_ui::osk::record(&mut c, panel, t.osk, down, &f, pal, ACCENT, &v.submit)?;
     }
+    Ok(c)
 }
