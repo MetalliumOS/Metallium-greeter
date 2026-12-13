@@ -50,6 +50,10 @@ cargo test -p greeter-core        # the host tests
 cargo clippy --workspace --all-targets
 ```
 
+## Automatic login (development only)
+`METALLIUM_AUTOLOGIN=name:passphrase` in the build's environment makes the greeter type the account in itself, as a person would (create it on a machine with no accounts, pass the recovery key
+screen, log in). For the phone, which boots from RAM and forgets its accounts, so nobody has to log in on every boot. The pair is stored in the image: never build with it for an image that is given to anyone.
+
 ## Notes
 * The session service (`sessiond`) is part of the interactive boot (`make run-window GREETER=...`): the greeter makes accounts and logs users in through it, and the first
   login starts the session. See `Metallium-kernel docs/MULTIUSER-PLAN.md` for how sessions, terminals and per-user encryption fit together.
