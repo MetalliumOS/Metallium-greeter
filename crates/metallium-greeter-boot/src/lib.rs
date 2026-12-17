@@ -31,7 +31,7 @@ pub fn metallium_greeter_run(gpu: u64, input: u64, store: u64, sessions: u64, _f
     // drawn the way whoever logged in last had their desktop (asked each time: after a logout it is that user's newest look)
     let style = draw::Style::new(be.last_look());
     let mut g = Greeter::new(&mut be);
-    // The screens look as the shell does (flat, black, the shell's own on-screen keyboard) whatever the machine has; a hardware keyboard works as well as a finger or a mouse.
+    // The screens have the greeter's look (flat, black, its on-screen keyboard) whatever the machine has; a hardware keyboard works as well as a finger or a mouse.
     let (mut touch, mut shown) = (Touch::default(), None);
     let (mut px, mut py) = (0i32, 0i32);
     println!("[greeter] up ({} screen)", g.view().title);

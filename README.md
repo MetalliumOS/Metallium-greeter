@@ -30,11 +30,11 @@ Captured from QEMU `virt` at 1024×768, on the system as it boots today. The las
 * **Damaged volume**: an encrypted volume whose store does not read is never formatted over; the screen says so and stops.
 
 ## Look and input
-It is drawn with the look of whoever logged in last: their accent, light or dark theme, high contrast and text size. Their own settings are sealed with their files until they log in, so their desktop gives these four values to the session service (`LOOK`, Metallium-kernel `sessiond`), which keeps them in `/data/looks`, and the greeter asks for them (`LAST`, then `LOOK_OF`). With nobody yet it uses what a new account has (dark, the first accent, Large). The text is one size smaller on a screen whose fields would otherwise run into the keyboard (`touch::Layout::fitting`). The greeter looks like the shell (Metro: flat colour on black, the shell's typefaces, flat squares, accent colour for what is focused or pressed) on every machine, and its on-screen keyboard
-is the shell's own panel: `eclipse_ui::osk` in the [Eclipse-ui](https://github.com/MetalliumOS/Eclipse-ui) repository (letters, symbols, more symbols: every printable ASCII character), which the shell uses too, so the two cannot drift
-apart. Fields and buttons are tappable or clickable; a hardware keyboard works as well. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
+It is drawn with the look of whoever logged in last: their accent, light or dark theme, high contrast and text size. Their own settings are sealed with their files until they log in, so their desktop gives these four values to the session service (`LOOK`, Metallium-kernel `sessiond`), which keeps them in `/data/looks`, and the greeter asks for them (`LAST`, then `LOOK_OF`). With nobody yet it uses what a new account has (dark, the first accent, Large). The text is one size smaller on a screen whose fields would otherwise run into the keyboard (`touch::Layout::fitting`). The greeter has one look on every machine (flat colour on black, IBM Plex type, flat squares, accent colour for what is focused or pressed); its palette, typefaces,
+page drawing and on-screen keyboard (`greeter_ui::osk`: letters, symbols, more symbols: every printable ASCII character) are the `greeter-ui` crate here, and the four look values
+are packed as `greeter_ui::look` says. Fields and buttons are tappable or clickable; a hardware keyboard works as well. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
 the rectangles and feeds pointer events in. Secrets are still never drawn. The log-in screen has **Forgot my passphrase** and **Switch user**; Switch user brings the next terminal's login
-to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is. `eclipse-ui` is expected next to this repository (`../Eclipse-ui`), as for [Eclipse-shell](https://github.com/MetalliumOS/Eclipse-shell).
+to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is.
 
 ## Building into Metallium-OS
 ```sh

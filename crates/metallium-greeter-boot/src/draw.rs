@@ -1,12 +1,12 @@
-//! Drawing a [`View`] into the scanout buffer the way the shell looks: flat colour on black, large light type, flat squares, the user's accent colour for what is focused or
-//! pressed, and the shell's own on-screen keyboard panel (`eclipse_ui::osk`) along the bottom.
+//! Drawing a [`View`] into the scanout buffer in the greeter's look: flat colour on black, large light type, flat squares, the user's accent colour for what is focused or
+//! pressed, and the on-screen keyboard panel (`greeter_ui::osk`) along the bottom.
 use greeter_core::touch::{Layout, Metrics, Rect, Target, Touch};
 use greeter_core::View;
-use eclipse_ui::fonts::{record_text_centered, Fonts};
-use eclipse_ui::metallium_draw::{CommandList, Full, Rect as GRect};
-use eclipse_ui::metro::face_of;
-use eclipse_ui::metrics::Metrics as Screen;
-use eclipse_ui::theme::{Palette, ACCENTS, ON_ACCENT};
+use greeter_ui::fonts::{record_text_centered, Fonts};
+use greeter_ui::metallium_draw::{CommandList, Full, Rect as GRect};
+use greeter_ui::metro::face_of;
+use greeter_ui::metrics::Metrics as Screen;
+use greeter_ui::theme::{Palette, ACCENTS, ON_ACCENT};
 use metallium_gfx::typeface::LARGE;
 use metallium_gfx::Canvas;
 
@@ -23,9 +23,9 @@ pub struct Style {
 }
 
 impl Style {
-    /// From the values of eclipse-proto `setting::LOOK_KEYS`, or the defaults.
+    /// From the values of `greeter_ui::look::LOOK_KEYS`, or the defaults.
     pub fn new(look: Option<[u32; 4]>) -> Style {
-        use eclipse_proto::setting as k;
+        use greeter_ui::look as k;
         let [accent, theme, text, hc] = look.unwrap_or([k::default(k::ACCENT), k::default(k::THEME), k::default(k::TEXT_SIZE), k::default(k::HIGH_CONTRAST)]);
         Style { pal: Palette::new(theme, hc != 0), accent: ACCENTS[accent as usize % ACCENTS.len()], text_size: text }
     }
@@ -35,7 +35,7 @@ fn rect(r: Rect) -> Rect {
     r
 }
 
-/// The faces for a `w` x `h` screen at text size `step`: the shell's, chosen the same way.
+/// The faces for a `w` x `h` screen at text size `step`: chosen as `greeter_ui::fonts` chooses them.
 fn fonts(w: usize, h: usize, step: u32) -> Fonts {
     Fonts::sized(&Screen::for_screen(w as i32, h as i32), step)
 }
@@ -47,7 +47,7 @@ fn metrics(w: usize, h: usize, step: u32) -> Metrics {
 }
 
 /// The screen's layout and the text size it is drawn at: the style's (the last user's, or the default), smaller where that does not fit above the keyboard.
-pub fn layout(w: usize, h: usize, v: &View, osk: eclipse_ui::osk::State, style: &Style) -> (Layout, u32) {
+pub fn layout(w: usize, h: usize, v: &View, osk: greeter_ui::osk::State, style: &Style) -> (Layout, u32) {
     let top = style.text_size;
     let steps: alloc::vec::Vec<u32> = (0..=top).rev().collect();
     let sizes: alloc::vec::Vec<Metrics> = steps.iter().map(|s| metrics(w, h, *s)).collect();
@@ -71,7 +71,7 @@ fn g(r: Rect) -> GRect {
 pub fn draw(fb: &mut [u32], w: usize, h: usize, v: &View, layout: &(Layout, u32), t: &Touch, style: &Style) {
     if let Ok(list) = record(w, h, v, layout, t, style) {
         let mut c = Canvas::new(fb, w as i32, h as i32, w as i32);
-        eclipse_ui::metro::run(&list, &mut c);
+        greeter_ui::metro::run(&list, &mut c);
     }
 }
 
@@ -131,7 +131,7 @@ pub fn record(w: usize, h: usize, v: &View, (l, step): &(Layout, u32), t: &Touch
             Some(Target::Key(k)) => Some(k),
             _ => None,
         };
-        eclipse_ui::osk::record(&mut c, panel, t.osk, down, &f, pal, ACCENT, &v.submit)?;
+        greeter_ui::osk::record(&mut c, panel, t.osk, down, &f, pal, ACCENT, &v.submit)?;
     }
     Ok(c)
 }

@@ -1,10 +1,10 @@
-//! Touch and pointer input for the greeter: the shell's on-screen keyboard, tappable fields and buttons, and where all of them go on the screen. A phone has no keyboard, so the first
+//! Touch and pointer input for the greeter: the on-screen keyboard, tappable fields and buttons, and where all of them go on the screen. A phone has no keyboard, so the first
 //! account (and every login) has to be typeable with a finger. This is logic only, like the rest of the crate: [`Layout`] says where things are, [`Touch`] turns presses into
 //! [`Key`]s for [`crate::Greeter::key`] (or a field to focus), and the boot crate draws the rectangles. The keyboard itself (its layers, its layout, its look) is
-//! `eclipse_ui::osk`, the panel the shell shows, so the two cannot drift apart.
+//! `greeter_ui::osk`, so the two cannot drift apart.
 use crate::{Key, View};
 use alloc::vec::Vec;
-use eclipse_ui::osk::{self, State};
+use greeter_ui::osk::{self, State};
 pub use metallium_gfx::Rect;
 
 /// Line heights of the faces the drawing code will use, in pixels.
@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn the_keyboard_is_the_shells_keyboard() {
-        // the same panel as `eclipse_ui::osk` gives the shell, for the same screen: same height, same keys, same rectangles
+        // the same panel as `greeter_ui::osk` draws, for the same screen: same height, same keys, same rectangles
         for (w, h) in SCREENS {
             let mut b = fake();
             let g = Greeter::new(&mut b);

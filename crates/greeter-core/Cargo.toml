@@ -6,8 +6,7 @@ license.workspace = true
 description = "The greeter's screens as a state machine: unlock the volume, first-boot setup, log in, recover a passphrase. No system calls, no drawing: host-tested"
 
 [dependencies]
-# the keyboard's look and layout are the shell's (one panel, shared)
-eclipse-ui = { path = "../../../Eclipse-ui/crates/eclipse-ui" }
+greeter-ui = { path = "../greeter-ui" }
 metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "d6a78df" }
 
 [lints]

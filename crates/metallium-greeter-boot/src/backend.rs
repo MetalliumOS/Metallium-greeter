@@ -53,7 +53,7 @@ fn chunks(ep: u64, secret: &[u8], first: impl Fn(u64, u64) -> u64, more: u64) ->
 }
 
 impl OsBackend {
-    /// The look of whoever logged in last (accent, theme, text size, high contrast: eclipse-proto `setting::LOOK_KEYS`), if their desktop gave one to the session
+    /// The look of whoever logged in last (accent, theme, text size, high contrast: `greeter_ui::look::LOOK_KEYS`), if their desktop gave one to the session
     /// service. The login screen is drawn with it, as a phone's lock screen shows its owner's colours.
     pub fn last_look(&self) -> Option<[u32; 4]> {
         if self.sessions == 0 {
@@ -67,7 +67,7 @@ impl OsBackend {
         if st != 0 || l[0] != S_OK {
             return None;
         }
-        eclipse_proto::setting::unpack_look(l[1] as u32)
+        greeter_ui::look::unpack_look(l[1] as u32)
     }
 
     /// A session-service request: BEGIN (the action and the name), then the secret.
