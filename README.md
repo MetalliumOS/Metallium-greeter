@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/MetalliumOS/Metallium-greeter/actions/workflows/ci.yml/badge.svg)](https://github.com/MetalliumOS/Metallium-greeter/actions/workflows/ci.yml)
 
-> Part of [Metallium-OS](https://github.com/MetalliumOS). To build the whole system from one clone: `git clone --recursive https://github.com/MetalliumOS/Metallium-OS`.
+> Part of [MetalliumOS](https://github.com/MetalliumOS). To build the whole system from one clone: `git clone --recursive https://github.com/MetalliumOS/MetalliumOS`.
 
-The greeter for [Metallium-OS](https://github.com/MetalliumOS/Metallium-kernel): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
+The greeter for [MetalliumOS](https://github.com/MetalliumOS/Metallium-kernel): the screen shown before a session starts. It unlocks the encrypted data volume, sets up the
 first account on a new machine, logs users in, and replaces a forgotten passphrase with the recovery key.
 
 ## Screenshots
@@ -37,7 +37,7 @@ are packed as `greeter_ui::look` says. Fields and buttons are tappable or clicka
 the rectangles and feeds pointer events in. Secrets are still never drawn. The log-in screen has **Forgot my passphrase** and **Switch user**; Switch user brings the next terminal's login
 to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is.
 
-## Building into Metallium-OS
+## Building into MetalliumOS
 ```sh
 cd ../Metallium-kernel
 make run-window GREETER=../Metallium-greeter        # or any target that builds the user image; combine with DESKTOP=

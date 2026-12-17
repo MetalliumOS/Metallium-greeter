@@ -1,4 +1,4 @@
-# The greeter for Metallium-OS: the screen shown before a session starts (unlock the data volume, first-boot setup, log in, recover a passphrase). See README.md.
+# The greeter for MetalliumOS: the screen shown before a session starts (unlock the data volume, first-boot setup, log in, recover a passphrase). See README.md.
 [workspace]
 resolver = "2"
 members = ["crates/*"]

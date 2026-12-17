@@ -1,6 +1,6 @@
 # Provenance
 
-Everything in this repository is written for the Metallium-OS greeter, by its author; the table says what came from the author's other repositories.
+Everything in this repository is written for the MetalliumOS greeter, by its author; the table says what came from the author's other repositories.
 
 | Source | What was taken | How |
 |---|---|---|
