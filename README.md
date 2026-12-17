@@ -18,7 +18,8 @@ Captured from QEMU `virt` at 1024×768, on the system as it boots today. The las
 | Crate | What it is | State |
 |---|---|---|
 | `crates/greeter-core` | The screens as a state machine: keys in, a description of the screen out, and a `Backend` trait for what the system does (unlock, make an account, log in, recover). No system calls, no drawing | done, host-tested (21 tests) |
-| `crates/metallium-greeter-boot` | The OS side of the greeter contract (`Metallium-kernel docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the toolkit's fonts and the last user's look, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
+| `crates/greeter-ui` | What the greeter draws with: palette and accents, screen metrics, IBM Plex typefaces, page drawing, the on-screen keyboard, and the packed look word the session service keeps for the login screen. No system calls | done, host-tested |
+| `crates/metallium-greeter-boot` | The OS side of the greeter contract (`Metallium-kernel docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the `greeter-ui` crate's fonts, palette and keyboard and the last user's look, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
 
 ## The screens
 * **Unlock**: the data volume is encrypted and locked (a machine whose own secret does not open it): type its passphrase.
