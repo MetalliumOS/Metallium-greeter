@@ -6,9 +6,9 @@ license.workspace = true
 description = "The greeter's look: palette and accents, screen metrics, typefaces, the page drawing and the on-screen keyboard, and the login-screen settings word"
 
 [dependencies]
-metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "d6a78df" }
-metallium-draw = { git = "https://github.com/MetalliumOS/Metallium-graphics", rev = "44b2e8a" }
-metallium-draw-soft = { git = "https://github.com/MetalliumOS/Metallium-graphics", rev = "44b2e8a" }
+metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "a1fab94" }
+metallium-draw = { git = "https://github.com/MetalliumOS/Metallium-graphics", rev = "a9ef9fd" }
+metallium-draw-soft = { git = "https://github.com/MetalliumOS/Metallium-graphics", rev = "a9ef9fd" }
 
 [lints]
 workspace = true

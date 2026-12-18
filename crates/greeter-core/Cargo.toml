@@ -7,7 +7,7 @@ description = "The greeter's screens as a state machine: unlock the volume, firs
 
 [dependencies]
 greeter-ui = { path = "../greeter-ui" }
-metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "d6a78df" }
+metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "a1fab94" }
 
 [lints]
 workspace = true

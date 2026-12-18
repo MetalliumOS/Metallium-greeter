@@ -10,7 +10,7 @@ greeter-core = { path = "../greeter-core" }
 greeter-ui = { path = "../greeter-ui" }
 metallium-driver-rt = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "d6a78df" }
 metallium-surface = { path = "../../../Metallium-graphics/crates/metallium-surface" }
-metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "d6a78df" }
+metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "a1fab94" }
 
 [features]
 # Test only: print the recovery key of a new account on the console, so a harness that cannot read the screen can type it back (never in a real image: it would write a secret to a log)
