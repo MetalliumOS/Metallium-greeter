@@ -18,7 +18,7 @@ Captured from QEMU `virt` at 1024×768, on the system as it boots today. The las
 | Crate | What it is | State |
 |---|---|---|
 | `crates/greeter-core` | The screens as a state machine: keys in, a description of the screen out, and a `Backend` trait for what the system does (unlock, make an account, log in, recover). No system calls, no drawing | done, host-tested (21 tests) |
-| `crates/greeter-ui` | What the greeter draws with: palette and accents, screen metrics, IBM Plex typefaces, page drawing, the on-screen keyboard, and the packed look word the session service keeps for the login screen. No system calls | done, host-tested |
+| `crates/greeter-ui` | What the greeter draws with: palette and accents, screen metrics, IBM Plex typefaces, page drawing, the system's on-screen keyboard in the greeter's picture, and the packed look word the session service keeps for the login screen. No system calls | done, host-tested |
 | `crates/metallium-greeter-boot` | The OS side of the greeter contract (`Metallium-kernel docs/GREETER-INTERFACE.md`): `metallium_greeter_run`. Draws with the `greeter-ui` crate's fonts, palette and keyboard and the last user's look, reads the keyboard driver, talks to the data store and the session service | done, tested end to end under QEMU |
 
 ## The screens
@@ -31,9 +31,10 @@ Captured from QEMU `virt` at 1024×768, on the system as it boots today. The las
 * **Damaged volume**: an encrypted volume whose store does not read is never formatted over; the screen says so and stops.
 
 ## Look and input
-It is drawn with the look of whoever logged in last: their accent, light or dark theme, high contrast and text size. Their own settings are sealed with their files until they log in, so their desktop gives these four values to the session service (`LOOK`, Metallium-kernel `sessiond`), which keeps them in `/data/looks`, and the greeter asks for them (`LAST`, then `LOOK_OF`). With nobody yet it uses what a new account has (dark, the first accent, Large). The text is one size smaller on a screen whose fields would otherwise run into the keyboard (`touch::Layout::fitting`). The greeter has one look on every machine (flat colour on black, IBM Plex type, flat squares, accent colour for what is focused or pressed); its palette, typefaces,
-page drawing and on-screen keyboard (`greeter_ui::osk`: letters, symbols, more symbols: every printable ASCII character) are the `greeter-ui` crate here, and the four look values
-are packed as `greeter_ui::look` says. Fields and buttons are tappable or clickable; a hardware keyboard works as well. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
+It is drawn with the look of whoever logged in last: their accent, light or dark theme, high contrast and text size. Their own settings are sealed with their files until they log in, so their desktop gives these four values to the session service (`LOOK`, Metallium-kernel `sessiond`), which keeps them in `/data/looks`, and the greeter asks for them (`LAST`, then `LOOK_OF`). With nobody yet it uses what a new account has (dark, the first accent, Large). The text is one size smaller on a screen whose fields would otherwise run into the keyboard (`touch::Layout::fitting`). The greeter has one look on every machine (flat colour on black, IBM Plex type, flat squares, accent colour for what is focused or pressed); its palette, typefaces
+and page drawing are the `greeter-ui` crate here, and the four look values are packed as `greeter_ui::look` says. The on-screen keyboard is the system's one
+(`metallium_window::keyboard` of Metallium-window-service: letters, symbols, more symbols, every printable ASCII character), the same keys and look as the lock screen and the apps
+type with; `greeter_ui::osk` draws it in the greeter's own picture, so a passphrase never passes through another program. Fields and buttons are tappable or clickable; a hardware keyboard works as well. The layout and tap handling are `greeter-core::touch` (host-tested); `metallium-greeter-boot` only draws
 the rectangles and feeds pointer events in. Secrets are still never drawn. The log-in screen has **Forgot my passphrase** and **Switch user**; Switch user brings the next terminal's login
 to the front (`INPUT_SWITCH` of the input driver) and leaves every session as it is.
 

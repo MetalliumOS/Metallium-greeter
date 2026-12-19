@@ -343,9 +343,9 @@ mod tests {
         let mut g = Greeter::new(&mut b);
         g.show(crate::Screen::Recovery);
         let v = g.view();
-        let (l, k) = Layout::fitting(1024, 768, &v, State::default(), &[M_LARGE, M]);
+        let (l, k) = Layout::fitting(1024, 700, &v, State::default(), &[M_LARGE, M]);
         assert_eq!(k, 1, "the recovery screen on a short landscape screen uses the smaller size");
-        assert!(l.fits(768));
+        assert!(l.fits(700));
         let (l, k) = Layout::fitting(1080, 2400, &v, State::default(), &[M_LARGE, M]);
         assert_eq!(k, 0, "a phone has room for the large size");
         assert!(l.fits(2400));

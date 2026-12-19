@@ -9,6 +9,8 @@ description = "The greeter's look: palette and accents, screen metrics, typeface
 metallium-gfx = { git = "https://github.com/MetalliumOS/Metallium-kernel", rev = "a1fab94" }
 metallium-draw = { git = "https://github.com/MetalliumOS/Metallium-graphics", rev = "a9ef9fd" }
 metallium-draw-soft = { git = "https://github.com/MetalliumOS/Metallium-graphics", rev = "a9ef9fd" }
+# the system's one on-screen keyboard (its keys, layers and look): the toolkit of the window service, without its OS side
+metallium-window = { path = "../../../Metallium-window-service/crates/metallium-window" }
 
 [lints]
 workspace = true

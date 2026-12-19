@@ -1,12 +1,15 @@
-//! The on-screen keyboard's look and layout, as the greeter shows it: four rows of flat squares on a panel in the theme's colours, three layers
-//! (letters, symbols, more symbols: together every printable ASCII character), the pressed key and an active Shift in the user's accent colour. What a key *sends* is the user's
-//! business (the greeter turns it into its own keys); this module only says where keys are, which key a point is on, and how they look.
-use crate::fonts::{record_text_centered, Fonts};
+//! The on-screen keyboard as the greeter shows it. It is the system's one keyboard (`metallium_window::keyboard`, Metallium-window-service): the same keys, layers
+//! (letters, symbols, more symbols: together every printable ASCII character) and look as the one apps and the lock screen type with, drawn in the greeter's own
+//! picture (a secret typed here never passes through another program). This module puts it in the greeter's terms: its keys, the panel it sits on in the palette's
+//! colours, an active Shift in the user's accent. What a key *sends* is the user's business (the greeter turns it into its own keys).
+use crate::fonts::Fonts;
 use crate::metro::dr;
 use metallium_draw::{CommandList, Full};
 use crate::theme::Palette;
 use alloc::vec::Vec;
 use metallium_gfx::{Canvas, Rect};
+use metallium_window::keyboard as kbd;
+use metallium_window::ui::Theme;
 
 /// The keyboard's colours for a theme: the panel the keys sit on (it shows in the gaps), a letter key, a special key (Shift, Back, Enter, the layer keys) and the ink.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -68,116 +71,79 @@ impl State {
     }
 }
 
-const LETTERS: [&str; 3] = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
-const SYMBOLS: [&str; 3] = ["1234567890", "@#$%&-+()", "!?\":;_/"];
-const MORE: [&str; 3] = ["[]{}<>^~|\\", "`'*=+-_/:", "$%&@#!?"];
+impl State {
+    fn layer(self) -> kbd::Layer {
+        kbd::Layer { symbols: self.symbols, shift: self.shift, more: self.more }
+    }
+}
 
-/// The height of the panel for a screen (four rows of keys and the gaps between them).
+/// The height of the panel for a screen: the system keyboard's keys at the width it has there (`keyboard::width_on`), on a short screen no more than two fifths
+/// of its height (the greeter's fullest screen, recovery, needs the rest).
 pub fn height(screen_w: i32, screen_h: i32) -> i32 {
-    let row = row_height(screen_w, screen_h);
-    4 * row + 5 * gap(row)
+    kbd::keys_height(kbd::width_within(kbd::width_on(screen_w, screen_h), screen_h * 2 / 5))
 }
 
-fn row_height(w: i32, h: i32) -> i32 {
-    (w.min(h) / 8).clamp(44, 80)
+/// Where the keys sit in `area`: the widest keyboard that fits, centred.
+fn place(area: Rect) -> (i32, i32, i32) {
+    let kw = kbd::width_within(area.w, area.h);
+    (area.x + (area.w - kw) / 2, area.y + (area.h - kbd::keys_height(kw)).max(0) / 2, kw)
 }
 
-fn gap(row: i32) -> i32 {
-    (row / 16).max(2)
+fn ours(k: kbd::Key, st: State) -> Key {
+    match k {
+        kbd::Key::Char(c) => Key::Ch(if st.shift && !st.symbols { c.to_ascii_uppercase() } else { c }),
+        kbd::Key::Shift => Key::Shift,
+        kbd::Key::Backspace => Key::Back,
+        kbd::Key::Space => Key::Space,
+        kbd::Key::Enter => Key::Enter,
+        kbd::Key::Symbols(_) => Key::Layer,
+        kbd::Key::More(_) => Key::More,
+    }
 }
 
-/// Every key of the panel `area` shows in this state, with its rectangle. Rows are laid out in half-key units: twenty across.
+/// The system keyboard's keys in `area` (as [`layout`] has them, with the toolkit's own keys).
+fn system_keys(area: Rect, st: State) -> Vec<(metallium_draw::Rect, kbd::Key)> {
+    let (x0, y0, kw) = place(area);
+    kbd::keys(st.layer(), kw).into_iter().map(|(r, k)| (metallium_draw::Rect::new(r.x + x0, r.y + y0, r.w, r.h), k)).collect()
+}
+
+/// Every key of the panel `area` shows in this state, with its rectangle.
 pub fn layout(area: Rect, st: State) -> Vec<(Rect, Key)> {
-    let row = (area.h - 5 * gap(area.h / 4)) / 4;
-    let g = gap(row);
-    let unit = (area.w - 2 * g) as i64;
-    let mut out = Vec::new();
-    // a key spanning `from..from + span` half units of row `r`
-    let mut put = |r: i32, from: i32, span: i32, k: Key| {
-        let x0 = area.x + g + (unit * from as i64 / 20) as i32;
-        let x1 = area.x + g + (unit * (from + span) as i64 / 20) as i32;
-        out.push((Rect::new(x0 + g / 2, area.y + g + r * (row + g), x1 - x0 - g, row), k));
-    };
-    let rows = match (st.symbols, st.more) {
-        (false, _) => LETTERS,
-        (true, false) => SYMBOLS,
-        (true, true) => MORE,
-    };
-    let upper = |c: char| if st.shift && !st.symbols { c.to_ascii_uppercase() } else { c };
-    for (i, c) in rows[0].chars().enumerate() {
-        put(0, i as i32 * 2, 2, Key::Ch(upper(c)));
-    }
-    for (i, c) in rows[1].chars().enumerate() {
-        put(1, 1 + i as i32 * 2, 2, Key::Ch(upper(c)));
-    }
-    // (the third row: Shift, or on the symbol layers the key to the other symbol layer, then seven or eight keys, then Backspace)
-    if st.symbols {
-        put(2, 0, 3, Key::More);
-    } else {
-        put(2, 0, 3, Key::Shift);
-    }
-    for (i, c) in rows[2].chars().enumerate() {
-        put(2, 3 + i as i32 * 2, 2, Key::Ch(upper(c)));
-    }
-    put(2, 17, 3, Key::Back);
-    put(3, 0, 3, Key::Layer);
-    put(3, 3, 2, Key::Ch(','));
-    put(3, 5, 9, Key::Space);
-    put(3, 14, 2, Key::Ch('.'));
-    put(3, 16, 4, Key::Enter);
-    out
+    system_keys(area, st).into_iter().map(|(r, k)| (Rect::new(r.x, r.y, r.w, r.h), ours(k, st))).collect()
 }
 
-/// The key under a point.
+/// The key under a point (one in a gap between keys counts for the nearest, as on the system keyboard).
 pub fn hit(area: Rect, st: State, x: i32, y: i32) -> Option<(Rect, Key)> {
-    layout(area, st).into_iter().find(|(r, _)| r.contains(x, y))
+    let keys = system_keys(area, st);
+    kbd::key_at(&keys, x, y).map(|i| (Rect::new(keys[i].0.x, keys[i].0.y, keys[i].0.w, keys[i].0.h), ours(keys[i].1, st)))
 }
 
-fn p(x: i32, y: i32) -> (i32, i32) {
-    (x * 16, y * 16)
+/// The system's look for a palette: its own on the dark theme; a light or high-contrast palette's colours for the keys and their ink. The accent is the user's.
+fn theme(pal: &Palette, accent: u32) -> Theme {
+    let mut t = Theme { accent, ..Theme::default() };
+    if pal.background & 0xFF > 0x80 {
+        let c = Colours::of(pal);
+        t.control = c.key;
+        t.card = c.special;
+        t.ink = c.ink;
+    }
+    t
 }
 
-/// Draw the panel in the palette's colours (see [`Colours::of`]). A pressed key and an active Shift take the user's accent colour, as a tile would. `enter` is the label of the Enter key.
+/// Draw the panel (see [`record`]).
 pub fn draw(c: &mut Canvas, area: Rect, st: State, down: Option<Key>, f: &Fonts, pal: &Palette, accent: u32, enter: &str) {
     let mut l = CommandList::new();
     let _ = record(&mut l, area, st, down, f, pal, accent, enter);
     crate::metro::run(&l, c);
 }
 
-/// [`draw`] recorded into a command list (see `metallium-draw`): flat squares, the labels, and the two arrows as lines.
-pub fn record(l: &mut CommandList, area: Rect, st: State, down: Option<Key>, f: &Fonts, pal: &Palette, accent: u32, enter: &str) -> Result<(), Full> {
-    let Colours { panel, key, special: key_special, ink } = Colours::of(pal);
-    l.fill(dr(area), panel)?;
-    let arrow = |l: &mut CommandList, a: (i32, i32), b: (i32, i32)| l.line(p(a.0, a.1), p(b.0, b.1), 3 * 16, ink, 255);
-    for (r, k) in layout(area, st) {
-        let special = matches!(k, Key::Shift | Key::Back | Key::Enter | Key::Layer | Key::More);
-        let colour = if Some(k) == down || (k == Key::Shift && st.shift) { accent } else if special { key_special } else { key };
-        l.fill(dr(r), colour)?; // flat squares, as tiles are
-        let (cx, cy) = (r.x + r.w / 2, r.y + r.h / 2);
-        let arm = r.h / 5;
-        match k {
-            Key::Ch(ch) => {
-                let mut b = [0u8; 4];
-                record_text_centered(l, r, f.title, ink, ch.encode_utf8(&mut b))?;
-            }
-            Key::Space => {}
-            Key::Layer => record_text_centered(l, r, f.body, ink, if st.symbols { "abc" } else { "123" })?,
-            Key::More => record_text_centered(l, r, f.body, ink, if st.more { "123" } else { "=\\<" })?,
-            Key::Enter => record_text_centered(l, r, f.body, ink, enter)?,
-            Key::Back => {
-                // a left arrow
-                arrow(l, (cx - arm, cy), (cx + arm, cy))?;
-                arrow(l, (cx - arm, cy), (cx - arm / 2, cy - arm / 2))?;
-                arrow(l, (cx - arm, cy), (cx - arm / 2, cy + arm / 2))?;
-            }
-            Key::Shift => {
-                // an up arrow
-                arrow(l, (cx, cy + arm), (cx, cy - arm))?;
-                arrow(l, (cx, cy - arm), (cx - arm / 2, cy - arm / 2))?;
-                arrow(l, (cx, cy - arm), (cx + arm / 2, cy - arm / 2))?;
-            }
-        }
-    }
+/// [`draw`] recorded into a command list: the panel in the palette's colour, and on it the system keyboard (`keyboard::draw_into`), the key under the finger lit.
+/// (Enter shows the system keyboard's return arrow; `enter`, the screen's word for it, is said by the screen's button.)
+pub fn record(l: &mut CommandList, area: Rect, st: State, down: Option<Key>, _f: &Fonts, pal: &Palette, accent: u32, _enter: &str) -> Result<(), Full> {
+    l.fill(dr(area), Colours::of(pal).panel)?;
+    let keys = system_keys(area, st);
+    let pressed: Vec<usize> = down.and_then(|d| keys.iter().position(|k| ours(k.1, st) == d)).into_iter().collect();
+    kbd::draw_into(l, &theme(pal, accent), st.layer(), &keys, &pressed);
     Ok(())
 }
 
@@ -244,5 +210,21 @@ mod tests {
         assert_eq!(s, State { symbols: true, more: true, shift: false });
         s.press(Key::Layer);
         assert_eq!(s, State::default(), "back to the letters, the symbol layer forgotten");
+    }
+
+    #[test]
+    fn the_keys_are_the_system_keyboards() {
+        let area = Rect::new(0, 0, 1080, height(1080, 2340));
+        for st in [State::default(), State { symbols: true, ..State::default() }, State { symbols: true, more: true, shift: false }] {
+            let ours = layout(area, st);
+            let system = kbd::keys(st.layer(), 1080);
+            assert_eq!(ours.len(), system.len());
+            for ((a, _), (b, _)) in ours.iter().zip(&system) {
+                assert_eq!((a.x, a.y, a.w, a.h), (b.x, b.y, b.w, b.h));
+            }
+            // a finger in a gap still finds a key, as on the system keyboard
+            let (q, w) = (ours[0].0, ours[1].0);
+            assert!(hit(area, st, (q.right() + w.x) / 2, q.y + 10).is_some());
+        }
     }
 }

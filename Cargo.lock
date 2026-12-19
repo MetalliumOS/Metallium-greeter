@@ -17,6 +17,7 @@ dependencies = [
  "metallium-draw",
  "metallium-draw-soft",
  "metallium-gfx",
+ "metallium-window",
 ]
 
 [[package]]
@@ -63,4 +64,17 @@ dependencies = [
 
 [[package]]
 name = "metallium-swapchain"
+version = "0.1.0"
+
+[[package]]
+name = "metallium-window"
+version = "0.1.0"
+dependencies = [
+ "metallium-draw",
+ "metallium-draw-soft",
+ "metallium-window-proto",
+]
+
+[[package]]
+name = "metallium-window-proto"
 version = "0.1.0"
